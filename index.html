@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e6301c">
+<title>あけましておめでとうございます。</title>
+<meta name="claude:search" content="2027年・未年の新年のご挨拶アニメーション。羊が柵を跳んでカウントダウンし、「あけましておめでとうございます。」の極太文字が画面いっぱいに飛び回り、最後にみかんを頭に載せた羊が登場する。赤・金・紺の配色。羊をタップすると跳ねて鳴く。年賀状、New Year greeting card。">
+<style>
+@font-face {
+  font-family: "Dela Subset";
+  src: url("assets/dela-gothic-subset.woff2") format("woff2");
+  font-display: block;
+}
+:root {
+  --ink: #17184a;
+  --red: #e6301c;
+  --red-hi: #f4492f;
+  --gold: #ffbe0b;
+  --white: #ffffff;
+  --display: "Dela Subset", "游ゴシック", "Yu Gothic", "Hiragino Sans", "Meiryo", "Noto Sans JP", sans-serif;
+  --ui: "游ゴシック", "Yu Gothic", "BIZ UDGothic", "Hiragino Sans", "Meiryo", "Noto Sans JP", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--ink); overscroll-behavior: none; }
+body { font-family: var(--display); color: var(--white); -webkit-tap-highlight-color: transparent; }
+
+#stage { position: relative; width: 100%; height: 100vh; height: 100svh; overflow: hidden; visibility: hidden; }
+#world, .layer { position: absolute; inset: 0; }
+/* 画面を揺らしたときに端が見えないよう、背景だけ外側に広げる */
+.bg { position: absolute; inset: -6%; overflow: hidden; }
+
+/* ---------- 夜 ---------- */
+#night { background: linear-gradient(#0d0e33, #2a2c7c 78%); }
+.star { position: absolute; border-radius: 50%; background: #fff; }
+#moon { position: absolute; }
+#hill { position: absolute; left: -20%; width: 140%; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: #11123b; }
+#fence { position: absolute; }
+.count {
+  position: absolute; left: 0; right: 0; text-align: center; line-height: 1; color: var(--gold);
+}
+.jumper { position: absolute; left: 0; top: 0; }
+
+/* ---------- 文字ごとの背景 ---------- */
+#bgRed { background: var(--red); }
+#bgGold { background: var(--gold); }
+#bgInk { background: var(--ink); }
+#bgFinal { background: var(--red); }
+#white { background: #fff; }
+.spin { position: absolute; left: 50%; top: 50%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax; }
+#speed { background: repeating-conic-gradient(var(--red-hi) 0 3deg, transparent 3deg 9deg, #c9220f 9deg 10deg, transparent 10deg 15deg); }
+#rays { background: repeating-conic-gradient(var(--red-hi) 0 10deg, var(--red) 10deg 20deg); }
+#dots { position: absolute; inset: -30%; background: radial-gradient(circle, #ff8c00 0 34%, transparent 35%) 0 0 / 9vmin 9vmin; }
+#waves {
+  position: absolute; inset: -30%; opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='%2317184a' stroke='%235a63e0' stroke-width='5'%3E%3Cg id='a'%3E%3Ccircle cx='0' cy='60' r='57'/%3E%3Ccircle cx='0' cy='60' r='38'/%3E%3Ccircle cx='0' cy='60' r='19'/%3E%3Ccircle cx='120' cy='60' r='57'/%3E%3Ccircle cx='120' cy='60' r='38'/%3E%3Ccircle cx='120' cy='60' r='19'/%3E%3C/g%3E%3Ccircle cx='60' cy='90' r='57'/%3E%3Ccircle cx='60' cy='90' r='38'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 24vmin 12vmin;
+}
+#sun { position: absolute; border-radius: 50%; background: var(--gold); }
+
+/* ---------- 文字 ---------- */
+#greeting { position: absolute; display: flex; font-weight: 400; line-height: 1; }
+#greeting .line { display: flex; }
+#greeting .ch { position: relative; display: block; width: 1em; height: .98em; }
+#greeting .ch > span { position: absolute; inset: 0; text-align: center; }
+#greeting .edge {
+  color: var(--ink); -webkit-text-stroke: .13em var(--ink); stroke-linejoin: round;
+  text-shadow: .02em .02em 0 var(--ink), .04em .04em 0 var(--ink), .06em .06em 0 var(--ink), .08em .08em 0 var(--ink);
+}
+.wide #greeting { flex-direction: column; }
+.tall #greeting { flex-direction: row-reverse; }
+.tall #greeting .line { flex-direction: column; }
+.wide #greeting .maru > span { transform: translateX(-.2em); }
+.tall #greeting .maru > span { transform: translate(.6em, -.6em); } /* 縦書きの句点は右上 */
+
+#rings, #greeting, #minis, #sub, #hanko, #sun { pointer-events: none; }
+.ring { position: absolute; left: 0; top: 0; border-radius: 50%; border: 3vmin solid #fff; }
+
+/* ---------- 締め ---------- */
+#sheep { position: absolute; cursor: pointer; touch-action: manipulation; background: none; border: 0; padding: 0; }
+#sheep:focus-visible, .btn:focus-visible { outline: 4px solid var(--gold); outline-offset: 4px; }
+svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#hanko {
+  position: absolute; display: grid; place-items: center; background: #fff; color: var(--red);
+  border-radius: 14%; line-height: 1; box-shadow: inset 0 0 0 .07em #fff, inset 0 0 0 .13em var(--red);
+}
+#baa {
+  position: absolute; background: #fff; color: var(--ink); border-radius: 99em; padding: .45em .9em;
+  line-height: 1; white-space: nowrap; pointer-events: none;
+}
+#band { position: absolute; left: -4%; right: -4%; bottom: -4%; background: var(--ink); border-top: .8vmin solid var(--gold); }
+#sub { position: absolute; display: flex; align-items: center; gap: .2em 1.4em; line-height: 1.3; }
+#sub b { font-weight: 400; color: var(--gold); }
+.tall #sub { flex-direction: column; align-items: flex-start; justify-content: center; }
+.mini { position: absolute; left: 0; }
+#confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.btn {
+  position: absolute; z-index: 5; font: 700 14px/1 var(--ui); color: var(--ink); background: var(--gold);
+  border: 0; border-radius: 99px; min-height: 44px; padding: 0 18px; cursor: pointer; touch-action: manipulation;
+}
+.tall .btn { font-size: clamp(12px, 1.9vw, 16px); padding: 0 1em; }
+.btn:hover { background: #fff; }
+
+/* ---------- 開発用ログ ---------- */
+#logToggle {
+  position: absolute; z-index: 9; left: 8px; top: 8px; font: 700 12px/1 var(--ui); color: #fff;
+  background: rgba(10, 10, 40, .55); border: 0; border-radius: 6px; padding: 10px 12px; cursor: pointer;
+}
+#logPanel {
+  position: absolute; z-index: 8; left: 8px; top: 50px; width: min(440px, calc(100% - 16px)); height: min(300px, 45%);
+  display: flex; flex-direction: column; background: rgba(10, 10, 40, .92); border-radius: 8px; padding: 10px; font-family: var(--ui);
+}
+#logPanel > div:first-child { display: flex; gap: 8px; padding-bottom: 8px; }
+#logPanel button { font: 700 12px/1 var(--ui); padding: 9px 12px; border: 0; border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+#log { flex: 1; overflow: auto; font: 12px/1.6 "BIZ UDGothic", "MS Gothic", monospace; white-space: pre-wrap; word-break: break-all; color: #fff; user-select: text; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="world">
+    <div class="layer" id="sceneNight">
+      <div class="bg" id="night"></div>
+      <div id="moon"></div>
+      <div id="hill"></div>
+      <div class="count">3</div><div class="count">2</div><div class="count">1</div>
+      <div id="fence"></div>
+      <div class="jumper"></div><div class="jumper"></div><div class="jumper"></div>
+    </div>
+
+    <div class="bg wipe" id="white"></div>
+    <div class="bg wipe" id="bgRed"><div class="spin" id="speed"></div></div>
+    <div class="bg wipe" id="bgGold"><div id="dots"></div></div>
+    <div class="bg wipe" id="bgInk"><div id="waves"></div></div>
+    <div class="bg wipe" id="bgFinal"><div class="spin" id="rays"></div></div>
+
+    <div id="sun"></div>
+    <div id="hanko" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 14V88M31 31H69M18 50H82M47 53Q38 70 19 80M53 53Q62 70 81 80" fill="none" stroke="#e6301c" stroke-width="10.500"/></svg></div>
+    <div id="band"></div>
+    <button id="sheep" type="button" aria-label="羊をジャンプさせる"></button>
+    <div id="rings" aria-hidden="true"></div>
+    <h1 id="greeting" aria-label="あけましておめでとうございます。"></h1>
+    <div id="minis" aria-hidden="true"></div>
+    <div id="baa" aria-hidden="true">メェ〜！</div>
+    <p id="sub"><span>本年もよろしくお願いいたします</span><b>2027年 元旦</b></p>
+  </div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <button class="btn" id="replay" type="button">もう一度見る</button>
+</main>
+
+<!-- 開発用ログ: localhost で表示。公開先では ?log=1 を付けたときだけ表示 -->
+<button id="logToggle" type="button" hidden>ログ</button>
+<section id="logPanel" aria-label="イベントログ" hidden>
+  <div><button id="logCopy" type="button">ログをコピー</button><button id="logClear" type="button">消去</button></div>
+  <div id="log"></div>
+</section>
+
+<script src="assets/gsap.min.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ================= ログ ================= */
+const logLines = [];
+function log(type, detail = '') {
+  const line = `${(performance.now() / 1000).toFixed(2).padStart(7)}s [${type}] ${detail}`;
+  logLines.push(line);
+  if (logLines.length > 500) logLines.shift();
+  const el = $('#log');
+  el.textContent = logLines.join('\n');
+  el.scrollTop = el.scrollHeight;
+}
+addEventListener('error', e => log('error', `${e.message} (${e.filename}:${e.lineno})`));
+addEventListener('unhandledrejection', e => log('error', String(e.reason)));
+{
+  const q = new URLSearchParams(location.search).get('log');
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  $('#logToggle').hidden = !(q === '1' || (local && q !== '0'));
+  $('#logToggle').onclick = () => {
+    $('#logPanel').hidden = !$('#logPanel').hidden;
+    $('#log').scrollTop = $('#log').scrollHeight;
+  };
+  $('#logClear').onclick = () => { logLines.length = 0; $('#log').textContent = ''; };
+  $('#logCopy').onclick = async () => {
+    const text = `UA: ${navigator.userAgent}\n画面: ${innerWidth}x${innerHeight} dpr=${devicePixelRatio}\n${logLines.join('\n')}`;
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = document.createElement('textarea');
+      t.value = text; document.body.append(t); t.select();
+      ok = document.execCommand('copy'); t.remove();
+    }
+    $('#logCopy').textContent = ok ? 'コピーしました' : 'コピーできませんでした';
+    setTimeout(() => { $('#logCopy').textContent = 'ログをコピー'; }, 1500);
+  };
+}
+
+/* ================= 羊のイラスト (SVG) ================= */
+const INK = '#17184a', GOLD = '#ffbe0b', RED = '#e6301c', WOOL = '#ffffff', SHADE = '#cfd6f2';
+// もこもこの輪郭: 楕円の周りに円弧を並べる
+function wool(cx, cy, rx, ry, n, rot = 0) {
+  const p = [...Array(n)].map((_, i) => {
+    const a = rot + i / n * Math.PI * 2;
+    return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry];
+  });
+  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 1; i <= n; i++) {
+    const a = p[i - 1], b = p[i % n];
+    const r = Math.hypot(b[0] - a[0], b[1] - a[1]) * .54;
+    d += `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+// 先細りの渦巻き角
+function horn(cx, cy, size, stroke) {
+  const N = 48, out = [], inn = [], ridges = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = -.75 - (1 - t) * 1.3 * Math.PI * 2;
+    const r = size * (.16 + .84 * t), w = size * (.05 + .27 * t);
+    const c = Math.cos(a), s = Math.sin(a);
+    out.push([cx + c * (r + w), cy + s * (r + w)]);
+    inn.push([cx + c * (r - w), cy + s * (r - w)]);
+    if (i > 14 && i < N - 1 && i % 5 === 0) ridges.push([out[i], inn[i]]);
+  }
+  const f = q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+  return `<path d="M${out.map(f).join('L')}L${inn.reverse().map(f).join('L')}Z" fill="${GOLD}" stroke="${INK}" stroke-width="${stroke}" stroke-linejoin="round"/>` +
+    ridges.map(([a, b]) => `<path d="M${f(a)}L${f(b)}" stroke="#d97a00" stroke-width="${stroke * .6}"/>`).join('');
+}
+const curl = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-18 6C-18-14 14-16 14 2C14 14-4 14-4 3" fill="none" stroke="${SHADE}" stroke-width="7" stroke-linecap="round"/>`;
+
+function sideSheep() {
+  const leg = (x, c) => `<rect class="leg ${c}" x="${x}" y="118" width="17" height="54" rx="8" fill="${INK}" stroke="#4a50b8" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 260 180" aria-hidden="true">
+    ${leg(72, 'la')}${leg(150, 'lb')}${leg(94, 'lb')}${leg(172, 'la')}
+    <path d="${wool(34, 74, 16, 14, 7)}" fill="${WOOL}" stroke="${INK}" stroke-width="5"/>
+    <path d="${wool(122, 84, 78, 46, 14)}" fill="${WOOL}" stroke="${INK}" stroke-width="5"/>
+    ${curl(82, 72, 1)}${curl(126, 98, 1)}${curl(140, 58, .9)}
+    <path d="M186 52C196 34 224 38 236 62C248 82 250 98 238 104C222 110 198 104 190 90Z" fill="${INK}" stroke="#4a50b8" stroke-width="2"/>
+    <circle cx="222" cy="70" r="6" fill="#fff"/><circle cx="224" cy="70" r="3" fill="${INK}"/>
+    <ellipse cx="222" cy="88" rx="7" ry="4.500" fill="#ff7a6b"/>
+    <path d="${wool(196, 44, 20, 13, 7)}" fill="${WOOL}" stroke="${INK}" stroke-width="5"/>
+    ${horn(190, 68, 21, 4)}
+  </svg>`;
+}
+function frontSheep() {
+  const half = `${horn(120, 212, 58, 8)}`;
+  const ear = `<g><path d="M176 262C140 246 92 262 74 306C112 322 160 312 184 288Z" fill="${INK}"/><path d="M158 272C132 266 108 278 98 298C122 302 146 296 160 284Z" fill="#ff9d8f"/></g>`;
+  const mirror = s => `<g transform="translate(500 0) scale(-1 1)">${s}</g>`;
+  return `<svg viewBox="0 0 500 560" aria-hidden="true">
+    <g id="shLegs" fill="${INK}"><rect x="160" y="450" width="54" height="100" rx="24"/><rect x="286" y="450" width="54" height="100" rx="24"/></g>
+    <g id="shBody">
+      <path d="${wool(250, 368, 176, 122, 15, .1)}" fill="${WOOL}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>
+      ${curl(120, 380, 1.7)}${curl(376, 390, 1.7)}${curl(190, 446, 1.6)}${curl(300, 452, 1.6)}
+    </g>
+    <g id="shHead">
+      ${ear}${mirror(ear)}
+      <path d="M160 214C160 140 340 140 340 214C340 290 312 366 250 366C188 366 160 290 160 214Z" fill="${INK}"/>
+      <g id="shEyes" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"><path d="M190 254Q208 230 226 254"/><path d="M274 254Q292 230 310 254"/></g>
+      <ellipse cx="196" cy="284" rx="17" ry="11" fill="#ff5a45"/><ellipse cx="304" cy="284" rx="17" ry="11" fill="#ff5a45"/>
+      <path d="M234 300Q250 292 266 300Q262 316 250 318Q238 316 234 300Z" fill="#ff9d8f"/>
+      <path d="M228 332Q240 344 250 330Q260 344 272 332" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+      <path d="${wool(250, 158, 84, 42, 10, .3)}" fill="${WOOL}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>
+      ${curl(222, 156, 1.3)}${curl(284, 164, 1.1)}
+      ${half}${mirror(half)}
+      <g id="mikan">
+        <ellipse cx="250" cy="74" rx="52" ry="44" fill="#ff8a00" stroke="${INK}" stroke-width="9"/>
+        <path d="M218 66Q226 48 244 46" fill="none" stroke="#ffd08a" stroke-width="7" stroke-linecap="round"/>
+        <path d="M250 34C262 4 296 0 316 10C304 34 276 44 250 34Z" fill="#23a455" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+      </g>
+    </g>
+  </svg>`;
+}
+$$('.jumper').forEach(e => { e.innerHTML = sideSheep(); });
+$('#sheep').innerHTML = frontSheep();
+$('#minis').innerHTML = Array(5).fill(`<div class="mini">${sideSheep()}</div>`).join('');
+$('#fence').innerHTML = `<svg viewBox="0 0 240 130" aria-hidden="true"><g fill="#fff"><rect x="0" y="34" width="240" height="17" rx="6"/><rect x="0" y="78" width="240" height="17" rx="6"/>${[24, 108, 192].map(x => `<path d="M${x} 16L${x + 12} 0L${x + 24} 16V130H${x}Z"/>`).join('')}</g></svg>`;
+$('#moon').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M66 6A46 46 0 1 0 94 66A38 38 0 0 1 66 6Z" fill="${GOLD}"/></svg>`;
+for (let i = 0; i < 46; i++) {
+  const s = document.createElement('i'), r = 2 + (i * 7 % 4);
+  s.className = 'star';
+  s.style.cssText = `left:${(i * 61.8) % 100}%;top:${(i * 37.3) % 72}%;width:${r}px;height:${r}px`;
+  $('#night').append(s);
+}
+$('#greeting').innerHTML = ['あけまして', 'おめでとう', 'ございます。'].map(l =>
+  `<span class="line" aria-hidden="true">${[...l].map(c =>
+    `<span class="ch${c === '。' ? ' maru' : ''}"><span class="edge">${c}</span><span>${c}</span></span>`).join('')}</span>`).join('');
+$('#rings').innerHTML = '<i class="ring"></i>'.repeat(8);
+
+const lines = $$('.line'), chars = lines.map(l => [...l.children]), allChars = chars.flat();
+const jumpers = $$('.jumper'), counts = $$('.count'), rings = $$('.ring'), minis = $$('.mini');
+
+/* ================= 紙吹雪 (canvas) ================= */
+const cv = $('#confetti'), cx2 = cv.getContext('2d');
+const COLORS = ['#ffffff', GOLD, '#ff8a00', '#23a455', '#5a63e0', '#ff9d8f'];
+let bits = [], raining = false, rainDebt = 0;
+function burst(x, y, n, power, angle = -Math.PI / 2, spread = Math.PI * 2) {
+  if (W * H < 400000) n = Math.round(n * .6);
+  for (let i = 0; i < n && bits.length < 700; i++) {
+    const a = angle + (Math.random() - .5) * spread, v = power * (.3 + Math.random() * .9);
+    addBit(x, y, Math.cos(a) * v, Math.sin(a) * v);
+  }
+}
+function addBit(x, y, vx, vy) {
+  bits.push({ x, y, vx, vy, s: Math.max(7, Math.min(W, H) * .016) * (.6 + Math.random()), r: Math.random() * 6, vr: (Math.random() - .5) * 12,
+    f: Math.random() * 6, c: COLORS[Math.random() * COLORS.length | 0], round: Math.random() < .3 });
+}
+gsap.ticker.add((t, dms) => {
+  const dt = Math.min(dms, 50) / 1000;
+  if (raining) {
+    rainDebt += dt * (W < 700 ? 9 : 18);
+    while (rainDebt > 1) { rainDebt--; addBit(Math.random() * W, -20, (Math.random() - .5) * 60, H * .15); }
+  }
+  if (!bits.length) return;
+  cx2.clearRect(0, 0, W, H);
+  const drag = Math.exp(-1.7 * dt);
+  bits = bits.filter(b => b.y < H + 40);
+  for (const b of bits) {
+    b.vx *= drag; b.vy = b.vy * drag + H * .62 * dt;
+    b.x += b.vx * dt + Math.sin(t * 2 + b.f) * .6; b.y += b.vy * dt; b.r += b.vr * dt;
+    cx2.save(); cx2.translate(b.x, b.y); cx2.rotate(b.r); cx2.scale(1, Math.cos(t * 5 + b.f));
+    cx2.fillStyle = b.c;
+    if (b.round) { cx2.beginPath(); cx2.arc(0, 0, b.s * .5, 0, 7); cx2.fill(); }
+    else cx2.fillRect(-b.s / 2, -b.s * .3, b.s, b.s * .6);
+    cx2.restore();
+  }
+  if (!bits.length) cx2.clearRect(0, 0, W, H);
+});
+
+/* ================= レイアウト ================= */
+let W = 0, H = 0, L = {};
+const px = (el, o) => { for (const k in o) el.style[k] = typeof o[k] === 'number' ? o[k] + 'px' : o[k]; };
+function layout() {
+  const st = $('#stage');
+  W = st.clientWidth; H = st.clientHeight;
+  const tall = W / H < .85, m = Math.min(W, H);
+  st.classList.toggle('tall', tall); st.classList.toggle('wide', !tall);
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = W * dpr; cv.height = H * dpr; cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const band = tall ? Math.max(76, H * .105) : Math.max(56, H * .115);
+  px($('#band'), { height: band + H * .04 });
+
+  // 文字: PCは横書き3行、スマホ縦は縦書き3列で最大サイズを取る
+  const fs = tall ? Math.min(W * .285, H * .605 / 5) : Math.min((H - band) * .29, W * .136);
+  const gap = fs * (tall ? .1 : .06), g = $('#greeting');
+  px(g, { fontSize: fs, gap });
+  const gw = tall ? fs * 3 + gap * 2 : fs * 5.4, gh = tall ? fs * .98 * 5 : fs * .98 * 3 + gap * 2;
+  const gx = tall ? (W - gw) / 2 : W * .035, gy = tall ? H * .025 : (H - band - gh) * .45;
+  px(g, { left: gx, top: gy });
+
+  // 締めの羊
+  let sh = tall ? Math.min(H - band - gy - gh + H * .025, W * .8) : Math.min((H - band) * .72, (W - gx - fs * 5.3) * 1.12);
+  const sw = sh * 500 / 560;
+  const sx = tall ? W * .54 - sw / 2 : gx + fs * 5.3 + (W - gx - fs * 5.3 - sw) / 2;
+  const sy = H - band - sh + band * .3;
+  px($('#sheep'), { left: sx, top: sy, width: sw, height: sh });
+  const sun = tall ? W * 1.15 : sh * 1.35;
+  px($('#sun'), { width: sun, height: sun, left: sx + sw / 2 - sun / 2, top: sy + sh * .5 - sun / 2 });
+  const hk = tall ? Math.min(W * .17, sh * .32) : Math.min(sh * .3, sy * .62, fs);
+  px($('#hanko'), { width: hk, height: hk, fontSize: hk * .68,
+    left: tall ? W - hk - W * .04 : W - hk - W * .035, top: tall ? gy + gh + H * .015 : Math.max(H * .035, sy - hk * 1.05) });
+  px($('#baa'), { fontSize: Math.max(18, sh * .08), left: tall ? W * .04 : sx - sw * .08, top: tall ? gy + gh + fs * .5 : sy + sh * .1 });
+
+  const subFs = tall ? Math.min(W * .038, 26) : Math.min(band * .34, W * .024);
+  px($('#sub'), { fontSize: subFs, left: tall ? W * .045 : gx, bottom: 0, height: band - m * .008 });
+  px($('#replay'), { right: tall ? W * .035 : gx, bottom: (band - 44) / 2 });
+  const mh = tall ? H * .05 : H * .085;
+  minis.forEach(e => px(e, { height: mh, width: mh * 260 / 180, top: H - band - mh * .93 }));
+
+  // 夜のシーン
+  const ground = H * .8, jw = Math.min(W * .5, H * .42), jh = jw * 180 / 260, fw = jw * .72;
+  px($('#hill'), { top: ground - H * .02, height: H * .4 });
+  px($('#fence'), { width: fw, height: fw * 130 / 240, left: W / 2 - fw / 2, top: ground - fw * 130 / 240 + H * .02 });
+  px($('#moon'), { width: m * .17, height: m * .17, right: W * .08, top: H * .06 });
+  const cf = Math.min(W * .95, H * .52);
+  counts.forEach(e => px(e, { fontSize: cf, top: H * .4 - cf / 2 }));
+  jumpers.forEach(e => px(e, { width: jw, height: jh }));
+  const rs = m * .5;
+  rings.forEach(e => px(e, { width: rs, height: rs, marginLeft: -rs / 2, marginTop: -rs / 2 }));
+
+  // 1行だけを全画面に出すときの拡大率と移動量
+  const solo = lines.map((_, i) => {
+    const n = i === 2 ? (tall ? 5.35 : 5.25) : 5;
+    const lx = gx + (tall ? (2 - i) * (fs + gap) : 0), ly = gy + (tall ? 0 : i * (fs * .98 + gap));
+    const lw = tall ? fs : fs * n, lh = tall ? fs * .98 * n : fs * .98;
+    const s = Math.min(W * (tall ? .84 : .93) / lw, H * (tall ? .92 : .78) / lh);
+    return { s, x: W / 2 - (lx + lw / 2 * s), y: H / 2 - (ly + lh / 2 * s), lx, ly };
+  });
+  // 各文字の中心 (最終位置 / ソロ時)
+  const pos = lines.map((_, i) => chars[i].map((_, j) => {
+    const cx = (tall ? 0 : j * fs) + fs / 2, cy = (tall ? j * fs * .98 : 0) + fs * .49, o = solo[i];
+    return { x: o.lx + cx, y: o.ly + cy, sx: o.lx + o.x + cx * o.s, sy: o.ly + o.y + cy * o.s };
+  }));
+  L = { tall, m, fs, solo, pos, ground, jw, jh, sx, sy, sw, sh, band };
+  log('layout', `${W}x${H} ${tall ? '縦書き' : '横書き'} 文字=${Math.round(fs)}px`);
+}
+
+/* ================= メインタイムライン ================= */
+let tl, idle = [], ringNo = 0, finished = false;
+
+function shake(t, at, power = 1) {
+  const p = L.m * .022 * power;
+  t.to('#world', { keyframes: [
+    { x: p, y: -p, rotation: .5 * power, duration: .04 }, { x: -p, y: p * .8, rotation: -.5 * power, duration: .05 },
+    { x: p * .6, y: p * .5, rotation: .25 * power, duration: .05 }, { x: -p * .3, y: -p * .3, rotation: 0, duration: .05 },
+    { x: 0, y: 0, duration: .06 } ], ease: 'none' }, at);
+}
+function ring(t, at, x, y, size = 3, color = '#fff') {
+  const r = rings[ringNo++ % rings.length];
+  t.fromTo(r, { x, y, scale: .1, opacity: 1, borderColor: color }, { scale: size, opacity: 0, duration: .55, ease: 'power2.out', immediateRender: false }, at);
+}
+function wipe(t, sel, at, x, y, dur = .5) {
+  // .bg は 6% ずつ外に広いので座標を補正
+  const c = `${((x / W + .06) / 1.12 * 100).toFixed(2)}% ${((y / H + .06) / 1.12 * 100).toFixed(2)}%`;
+  t.set(sel, { visibility: 'visible' }, at);
+  t.fromTo(sel, { clipPath: `circle(0% at ${c})` }, { clipPath: `circle(150% at ${c})`, duration: dur, ease: 'power2.in', immediateRender: false }, at);
+}
+
+function build() {
+  const t = gsap.timeline({ paused: true, onComplete: startIdle });
+  const mark = (name, at) => { t.addLabel(name, at); t.call(() => log('scene', name), null, at); };
+  const { solo, pos, tall, jw, jh, ground, m, fs } = L;
+  const rnd = gsap.utils.random;
+  ringNo = 0;
+
+  // 初期状態
+  gsap.set('.wipe', { visibility: 'hidden' });
+  gsap.set([allChars, rings, counts, '#sun', '#hanko', '#sheep', '#baa', '#sub', '#replay'], { opacity: 0 });
+  gsap.set('#replay', { pointerEvents: 'none' });
+  gsap.set('#band', { yPercent: 110 });
+  gsap.set(minis, { x: -W * .3 });
+  gsap.set(jumpers, { x: -jw * 1.3, y: ground - jh });
+  lines.forEach((l, i) => gsap.set(l, { transformOrigin: '0 0', x: solo[i].x, y: solo[i].y, scale: solo[i].s }));
+
+  /* --- 1. 羊のカウントダウン --- */
+  mark('羊カウントダウン', 0);
+  t.fromTo('#fence', { yPercent: 160 }, { yPercent: 0, duration: .5, ease: 'back.out(2)' }, 0);
+  t.fromTo('#moon', { scale: 0, rotation: -120 }, { scale: 1, rotation: 0, duration: .7, ease: 'back.out(2)' }, 0);
+  t.fromTo('.star', { scale: 0 }, { scale: 1, duration: .4, stagger: { each: .012, from: 'random' }, ease: 'back.out(3)' }, 0);
+  const gy = ground - jh, mid = W / 2 - jw / 2, up = Math.min(H * .46, ground - jh * 1.1);
+  [.35, 1.25, 2.05].forEach((at, i) => {
+    const j = jumpers[i], dur = [.95, .85, .8][i], last = i === 2;
+    // 助走 → 踏切 → ジャンプ
+    t.to(j.querySelectorAll('.la'), { rotation: 35, transformOrigin: '50% 0%', duration: .08, repeat: 3, yoyo: true }, at)
+     .to(j.querySelectorAll('.lb'), { rotation: -35, transformOrigin: '50% 0%', duration: .08, repeat: 3, yoyo: true }, at)
+     .to(j, { x: W * .1 - jw * .3, duration: .32, ease: 'none' }, at)
+     .to(j, { scaleY: .7, scaleX: 1.15, transformOrigin: '50% 100%', duration: .08, yoyo: true, repeat: 1 }, at + .26)
+     .to(j.querySelectorAll('.la'), { rotation: -50, duration: .2 }, at + .42)
+     .to(j.querySelectorAll('.lb'), { rotation: 50, duration: .2 }, at + .42);
+    const j0 = at + .4;
+    t.to(j, { y: gy - up, duration: dur / 2, ease: 'power2.out' }, j0)
+     .fromTo(j, { rotation: -22 }, { rotation: last ? 0 : 24, duration: last ? dur / 2 : dur, ease: 'sine.inOut', immediateRender: false }, j0);
+    if (!last) {
+      t.to(j, { x: W + jw * .4, duration: dur, ease: 'none' }, j0)
+       .to(j, { y: gy, duration: dur / 2, ease: 'power2.in' }, j0 + dur / 2);
+    } else {
+      t.to(j, { x: mid, duration: dur / 2, ease: 'sine.out' }, j0);
+    }
+    // 数字
+    t.fromTo(counts[i], { scale: 3.5, opacity: 0, rotation: -25 }, { scale: 1, opacity: 1, rotation: 0, duration: .26, ease: 'power4.in', immediateRender: false }, j0 - .02)
+     .to(counts[i], last ? { scale: 1.12, duration: .5 } : { scale: .2, opacity: 0, rotation: 30, duration: .22, ease: 'back.in(2)' }, j0 + (last ? .26 : .62));
+    shake(t, j0 + .24, .6);
+    ring(t, j0 + .24, W / 2, H * .4, 3, GOLD);
+  });
+
+  /* --- 2. 羊が画面に突っ込む --- */
+  const T2 = 3.05;
+  mark('羊が突進', T2);
+  const cy = gy - up + jh * .47;
+  t.to(jumpers[2], { scale: .8, rotation: -10, transformOrigin: '47% 47%', duration: .25, ease: 'power2.out' }, T2 - .12)
+   .to(jumpers[2], { scale: 9, rotation: 200, duration: .5, ease: 'power3.in' }, T2 + .13);
+  wipe(t, '#white', T2 + .3, W / 2, cy, .36);
+  t.set('#sceneNight', { visibility: 'hidden' }, T2 + .7);
+
+  /* --- 3. あけまして: 1文字ずつ叩きつけ --- */
+  const T3 = 3.72;
+  mark('あけまして', T3);
+  wipe(t, '#bgRed', T3, W / 2, cy, .4);
+  t.fromTo('#speed', { rotation: 0 }, { rotation: 50, duration: 2.6, ease: 'none' }, T3);
+  chars[0].forEach((c, j) => {
+    const at = T3 + .28 + j * .19, p = pos[0][j];
+    t.fromTo(c, { scale: 6, opacity: 0, rotation: j % 2 ? 40 : -40 }, { scale: 1, opacity: 1, rotation: 0, duration: .24, ease: 'power3.in', immediateRender: false }, at)
+     .to(c, { scaleY: .72, scaleX: 1.2, duration: .06, yoyo: true, repeat: 1 }, at + .24);
+    shake(t, at + .24, 1);
+    ring(t, at + .23, p.sx, p.sy, 2.6);
+    t.call(() => burst(p.sx, p.sy, 16, m * 1.1), null, at + .24);
+  });
+  t.to(chars[0], { keyframes: [{ scale: 1.16, duration: .12 }, { scale: 1, duration: .2 }], stagger: .04 }, T3 + 1.5);
+  t.to(chars[0], { x: () => rnd(-1, 1) * W / solo[0].s, y: () => -rnd(.9, 1.5) * H / solo[0].s, rotation: () => rnd(-540, 540), duration: .42, ease: 'power3.in', stagger: .025 }, T3 + 1.92);
+
+  /* --- 4. おめでとう: 回転しながら飛び上がる --- */
+  const T4 = T3 + 2.15;
+  mark('おめでとう', T4);
+  wipe(t, '#bgGold', T4, W / 2, H, .42);
+  t.fromTo('#dots', { x: 0, y: 0, rotation: -8 }, { x: -m * .3, y: -m * .3, rotation: 4, duration: 2.8, ease: 'none' }, T4);
+  chars[1].forEach((c, j) => {
+    const at = T4 + .26 + j * .1, s = solo[1].s;
+    t.fromTo(c, { y: H * 1.1 / s, x: (j - 2) * W * .12 / s, rotation: j % 2 ? 540 : -540, scale: .3, opacity: 1 },
+      { y: 0, x: 0, rotation: 0, scale: 1, duration: .62, ease: 'back.out(1.7)', immediateRender: false }, at);
+  });
+  // ウェーブ → 宙返り
+  t.to(chars[1], { keyframes: [{ y: -fs * .28, rotation: 360, scaleY: 1.18, duration: .26, ease: 'power2.out' }, { y: 0, scaleY: .75, duration: .2, ease: 'power2.in' }, { scaleY: 1, duration: .3, ease: 'elastic.out(1.2,.4)' }], stagger: .07 }, T4 + 1.2);
+  shake(t, T4 + 1.68, .8);
+  t.call(() => { burst(0, H, 50, m * 2.4, -1, .7); burst(W, H, 50, m * 2.4, -2.14, .7); }, null, T4 + 1.2);
+  t.to(chars[1], tall
+    ? { y: -H * 1.3 / solo[1].s, scaleY: 1.8, duration: .36, ease: 'power3.in', stagger: .03 }
+    : { x: -W * 1.3 / solo[1].s, skewX: 35, duration: .36, ease: 'power3.in', stagger: .03 }, T4 + 2.08);
+
+  /* --- 5. ございます。: 左右から激突、句点が弾む --- */
+  const T5 = T4 + 2.25;
+  mark('ございます。', T5);
+  wipe(t, '#bgInk', T5, tall ? W / 2 : W, tall ? H : H / 2, .42);
+  t.fromTo('#waves', { y: 0, scale: 1.25 }, { y: -m * .24, scale: 1, duration: 2.8, ease: 'none' }, T5);
+  chars[2].slice(0, 5).forEach((c, j) => {
+    const at = T5 + .22 + j * .13, d = j % 2 ? 1 : -1, s = solo[2].s;
+    const from = tall ? { x: d * W * 1.2 / s, y: 0 } : { x: 0, y: d * H * 1.1 / s };
+    t.fromTo(c, { ...from, scaleX: tall ? 2.2 : .6, scaleY: tall ? .6 : 2.2, rotation: 0, opacity: 1 },
+      { x: 0, y: 0, duration: .22, ease: 'power3.in', immediateRender: false }, at)
+     .to(c, { scaleX: 1, scaleY: 1, duration: .6, ease: 'elastic.out(1.3,.35)' }, at + .22);
+    shake(t, at + .22, .7);
+    ring(t, at + .2, pos[2][j].sx, pos[2][j].sy, 2.2, GOLD);
+  });
+  const maru = chars[2][5], sm = solo[2].s;
+  t.set(maru, { opacity: 1, scale: 1 }, T5 + .8)
+   .fromTo(maru, { x: (tall ? .6 : 1.6) * W / sm / 2 }, { x: 0, duration: .9, ease: 'power1.out', immediateRender: false }, T5 + .8)
+   .fromTo(maru, { y: -H * 1.1 / sm }, { y: 0, duration: .9, ease: 'bounce.out', immediateRender: false }, T5 + .8)
+   .fromTo(maru, { rotation: 300 }, { rotation: 0, duration: .9, immediateRender: false }, T5 + .8);
+  t.to(chars[2].slice(0, 5), { keyframes: [{ rotation: -9, scale: 1.1, duration: .09 }, { rotation: 7, duration: .1 }, { rotation: 0, scale: 1, duration: .12 }], stagger: { each: .03, from: 'end' } }, T5 + 1.72);
+  // 中央に吸い込まれる
+  const T6 = T5 + 2.85;
+  chars[2].forEach((c, j) => t.to(c, { x: (W / 2 - pos[2][j].sx) / sm, y: (H / 2 - pos[2][j].sy) / sm, scale: 0, rotation: 360, duration: .42, ease: 'back.in(1.6)' }, T6 - .5 + j * .02));
+
+  /* --- 6. 全文集結 --- */
+  mark('全文集結', T6);
+  wipe(t, '#bgFinal', T6, W / 2, H / 2, .4);
+  t.set(lines, { x: 0, y: 0, scale: 1 }, T6);
+  for (let k = 0; k < 3; k++) ring(t, T6 + k * .1, W / 2, H / 2, 4 + k * 1.5, k % 2 ? GOLD : '#fff');
+  t.call(() => burst(W / 2, H / 2, 150, m * 2.6), null, T6 + .05);
+  chars.forEach((row, i) => row.forEach((c, j) => {
+    const p = pos[i][j], at = T6 + .08 + (i * 5 + j) * .022;
+    t.set(c, { skewX: 0, scaleX: 0, scaleY: 0, x: W / 2 - p.x, y: H / 2 - p.y, rotation: j % 2 ? 420 : -420, opacity: 1 }, T6 + .01);
+    // 一度膨らんでから定位置へ叩き込む
+    t.to(c, { x: (W / 2 - p.x) * -.35, y: (H / 2 - p.y) * -.35, scale: 1.7, rotation: j % 2 ? 25 : -25, duration: .4, ease: 'power3.out' }, at)
+     .to(c, { x: 0, y: 0, scale: 1, rotation: 0, duration: .3, ease: 'power4.in' }, at + .42);
+  }));
+  const hit = T6 + 1.16;
+  shake(t, hit, 1.8);
+  ring(t, hit, W / 2, H * .42, 6, GOLD); ring(t, hit + .06, W / 2, H * .42, 5);
+  t.to(allChars, { keyframes: [{ scaleY: .8, scaleX: 1.12, duration: .07 }, { scaleY: 1, scaleX: 1, duration: .7, ease: 'elastic.out(1.2,.35)' }] }, hit);
+  t.call(() => { burst(0, H * .8, 80, m * 2.8, -1, .8); burst(W, H * .8, 80, m * 2.8, -2.14, .8); }, null, hit);
+
+  /* --- 7. 羊の登場 --- */
+  const T7 = hit + .25;
+  mark('羊の登場', T7);
+  t.fromTo('#band', { yPercent: 110 }, { yPercent: 0, duration: .4, ease: 'back.out(1.6)', immediateRender: false }, T7 - .1);
+  t.fromTo('#sun', { scale: 0, opacity: 1 }, { scale: 1, duration: .7, ease: 'back.out(1.8)', immediateRender: false }, T7);
+  t.set('#sheep', { opacity: 1, transformOrigin: '50% 100%' }, T7 + .1)
+   .set('#mikan', { opacity: 0 }, T7 + .1)
+   .fromTo('#sheep', { y: L.sh * 1.4, scaleY: 1.4, scaleX: .75 }, { y: -L.sh * .3, duration: .38, ease: 'power2.out', immediateRender: false }, T7 + .1)
+   .to('#sheep', { y: 0, duration: .24, ease: 'power2.in' }, T7 + .48)
+   .to('#sheep', { scaleY: .68, scaleX: 1.25, duration: .08 }, T7 + .72)
+   .to('#sheep', { scaleY: 1, scaleX: 1, duration: .9, ease: 'elastic.out(1.3,.35)' }, T7 + .8);
+  shake(t, T7 + .72, 1.2);
+  // みかんが頭に載る
+  t.fromTo('#mikan', { y: -900, rotation: -400, opacity: 1, transformOrigin: '50% 60%' }, { y: 0, rotation: 0, duration: .55, ease: 'power2.in', immediateRender: false }, T7 + 1)
+   .to('#mikan', { keyframes: [{ scaleY: .65, scaleX: 1.25, duration: .07 }, { scaleY: 1, scaleX: 1, duration: .6, ease: 'elastic.out(1.2,.35)' }] }, T7 + 1.55)
+   .to('#shHead', { keyframes: [{ y: 22, duration: .08 }, { y: 0, duration: .6, ease: 'elastic.out(1.2,.35)' }] }, T7 + 1.55);
+  // 落款
+  t.fromTo('#hanko', { scale: 5, rotation: 60, opacity: 0 }, { scale: 1, rotation: 8, opacity: 1, duration: .28, ease: 'power4.in', immediateRender: false }, T7 + 1.75);
+  shake(t, T7 + 2.03, .8);
+  t.fromTo('#sub', { x: -W * .4, opacity: 0 }, { x: 0, opacity: 1, duration: .5, ease: 'back.out(1.4)', immediateRender: false }, T7 + 1.2);
+  t.to('#replay', { opacity: 1, pointerEvents: 'auto', duration: .4 }, T7 + 2.2);
+  return t;
+}
+
+/* ================= 締めの後のループ ================= */
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function startIdle() {
+  finished = true;
+  log('timeline', '完了');
+  if (reduced && !replayed) return;
+  raining = true;
+  const wave = gsap.timeline({ repeat: -1, repeatDelay: 1.6 })
+    .to(allChars, { keyframes: [{ y: -L.fs * .16, rotation: -5, duration: .2, ease: 'power2.out' }, { y: 0, rotation: 0, duration: .45, ease: 'bounce.out' }], stagger: .045 });
+  const run = minis.map((e, i) => gsap.fromTo(e, { x: -W * .15 - 80 }, { x: W * 1.05, duration: W / 1600 * 3 + 5, ease: 'none', repeat: -1, delay: i * (L.tall ? .85 : .7), repeatDelay: 2 }));
+  idle = [wave, ...run,
+    gsap.to(minis, { y: -L.sh * .09, duration: .19, ease: 'power2.out', repeat: -1, yoyo: true, stagger: .07 }),
+    gsap.to('.mini .la', { rotation: 35, transformOrigin: '50% 0%', duration: .13, repeat: -1, yoyo: true }),
+    gsap.to('.mini .lb', { rotation: -35, transformOrigin: '50% 0%', duration: .13, repeat: -1, yoyo: true }),
+    gsap.fromTo('#rays', { rotation: 0 }, { rotation: 360, duration: 60, ease: 'none', repeat: -1 }),
+    gsap.to('#sun', { scale: 1.07, duration: .6, ease: 'sine.inOut', repeat: -1, yoyo: true }),
+    gsap.to('#shHead', { rotation: 5, svgOrigin: '250 360', duration: .6, ease: 'sine.inOut', repeat: -1, yoyo: true }),
+    gsap.to('#shBody', { scaleY: .96, scaleX: 1.02, transformOrigin: '50% 100%', duration: .3, ease: 'sine.inOut', repeat: -1, yoyo: true })];
+}
+function stopIdle() {
+  finished = raining = false;
+  idle.forEach(a => a.kill()); idle = [];
+  if (hop) { hop.kill(); hop = null; }
+  bits = []; cx2.clearRect(0, 0, W, H);
+}
+const ANIMATED = ['#world', '#world .layer', '#world .wipe', '.spin', '#dots', '#waves', '#fence', '#moon', '.star', '.line', '.ch', '.ring', '.count', '.jumper', '.leg',
+  '#sun', '#hanko', '#sheep', '#sheep svg', '#shHead', '#shBody', '#mikan', '#baa', '#sub', '#band', '.mini', '#replay'];
+let hop = null, replayed = false;
+function reset() {
+  if (tl) tl.kill();
+  stopIdle();
+  gsap.killTweensOf(ANIMATED.join(','));
+  gsap.set(ANIMATED.join(','), { clearProps: 'transform,opacity,visibility,clipPath,pointerEvents,borderColor' });
+  layout();
+  tl = build();
+}
+
+/* ================= 操作 ================= */
+$('#replay').onclick = () => { log('click', 'もう一度見る'); replayed = true; reset(); tl.play(0); };
+$('#sheep').onclick = () => {
+  if (!finished || (hop && hop.isActive())) return;
+  log('click', '羊');
+  const cx = L.sx + L.sw / 2;
+  hop = gsap.timeline()
+    .to('#sheep', { scaleY: .75, scaleX: 1.18, duration: .1 })
+    .to('#sheep', { y: -L.sh * .35, scaleY: 1.1, scaleX: .95, duration: .3, ease: 'power2.out' })
+    .fromTo('#baa', { opacity: 0, scale: 0, rotation: -20 }, { opacity: 1, scale: 1, rotation: -8, duration: .3, ease: 'back.out(3)' }, .1)
+    .call(() => burst(cx, L.sy, 60, L.m * 1.8), null, .12)
+    .fromTo('#sheep svg', { rotation: 0, transformOrigin: '50% 55%' }, { rotation: 360, duration: .55, ease: 'power1.inOut' }, .1)
+    .to('#sheep', { y: 0, duration: .25, ease: 'power2.in' }, .4)
+    .to('#sheep', { keyframes: [{ scaleY: .72, scaleX: 1.2, duration: .07 }, { scaleY: 1, scaleX: 1, duration: .7, ease: 'elastic.out(1.2,.35)' }] }, .65)
+    .to('#baa', { opacity: 0, scale: .5, duration: .2 }, 1.2);
+};
+let rz;
+addEventListener('resize', () => {
+  clearTimeout(rz);
+  rz = setTimeout(() => {
+    if ($('#stage').clientWidth === W && $('#stage').clientHeight === H) return;
+    const time = tl.time(), done = finished;
+    reset();
+    log('resize', `${W}x${H} 再構築`);
+    if (done) showEnd(); else tl.time(time, true).play();
+  }, 180);
+});
+document.addEventListener('visibilitychange', () => log('visibility', document.visibilityState));
+
+// 途中の紙吹雪などのコールバックを鳴らさずに最終状態へ
+function showEnd() { tl.time(tl.duration(), true); startIdle(); }
+
+(async () => {
+  try { await document.fonts.load('100px "Dela Subset"', 'あけまして羊'); log('font', document.fonts.check('100px "Dela Subset"', 'あ') ? '読み込み完了' : '代替フォント'); }
+  catch (e) { log('font', '読み込み失敗: ' + e); }
+  reset();
+  $('#stage').style.visibility = 'visible';
+  log('start', `GSAP ${gsap.version} / 全${tl.duration().toFixed(1)}秒${reduced ? ' / 動きを減らす設定のため完成画面を表示' : ''}`);
+  if (reduced) showEnd(); else tl.play(0);
+})();
+</script>
+</body>
+</html>
